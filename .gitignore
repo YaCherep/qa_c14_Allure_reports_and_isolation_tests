@@ -1,3 +1,10 @@
+# Виртуальное окружение
+.venv/
+venv/
+
+# Переменные окружения
+.env
+
 allure-results/
 allure-report/
 .pytest_cache/
