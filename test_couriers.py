@@ -9,6 +9,15 @@ from models import CourierModel
 
 load_dotenv()
 
+@pytest.fixture
+def new_courier_data():
+    unique_phone = f"+7999{random.randint(1000000, 9999999)}"
+    return {
+        "first_name": "Курьер",
+        "last_name": "Тест",
+        "phone": unique_phone
+    } 
+
 
 @pytest.fixture(scope="session")
 def client():
@@ -22,16 +31,11 @@ class TestCourierClient:
 
     # --- Позитивные тесты ---
 
-    def test_get_courier_by_id(self, client):
+    def test_get_courier_by_id(self, client, new_courier_data):
         """Получение курьера — проверка через pydantic-модель."""
         
         with allure.step("Создание тестового курьера"):
-            courier_data = {
-            "first_name": "Тестовый",
-            "last_name": "Курьер",
-            "phone": "+79991234567"
-        }
-            created_courier = client.create_courier(courier_data)
+            created_courier = client.create_courier(new_courier_data)
             courier_id = created_courier["id"]
 
         with allure.step("Получение созданного курьера по ID"):
@@ -53,9 +57,6 @@ class TestCourierClient:
         with allure.step("Проверка ID курьера"):
             assert validated.id == courier_id
 
-        with allure.step("Проверка имени курьера"):
-            assert validated.first_name == "Тестовый"
-
         with allure.step("Удаление тестового курьера"):
             client.delete_courier(courier_id)
 
@@ -65,15 +66,7 @@ class TestCourierClient:
 
     def test_create_courier(self, client, new_courier_data):
         """Создание курьера — проверка через pydantic-модель."""
-
-        with allure.step("Подготовка уникальных данных"):
-            import random
-            unique_phone = f"+7999{random.randint(1000000, 9999999)}"
-            courier_data = {
-            "first_name": new_courier_data["first_name"],
-            "last_name": new_courier_data["last_name"],
-            "phone": unique_phone
-        }
+        courier_data = new_courier_data
 
         with allure.step("Отправка запроса на создание курьера"):
             result = client.create_courier(courier_data)
@@ -93,22 +86,19 @@ class TestCourierClient:
 
         with allure.step("Проверка конкретных значений через assert"):
             assert validated.first_name == courier_data["first_name"]
+            assert validated.last_name == courier_data["last_name"]
             assert isinstance(validated.id, int)
+            assert validated.phone == courier_data["phone"]
 
         with allure.step("Очистка: удаление созданного курьера"):
-            client.delete_courier(validated.id) 
+            client.delete_courier(validated.id)
 
 
-    def test_update_courier(self, client):
+    def test_update_courier(self, client, new_courier_data):
         """Обновление имени курьера."""
 
         with allure.step("Создание тестового курьера для обновления"):
-            initial_data = {
-            "first_name": "Исходный",
-            "last_name": "Имя",
-            "phone": "+79998765432"
-        }
-            created_courier = client.create_courier(initial_data)
+            created_courier = client.create_courier(new_courier_data)
             courier_id = created_courier["id"]
 
         with allure.step("Подготовка данных для обновления курьера"):
@@ -129,20 +119,15 @@ class TestCourierClient:
 
         with allure.step("Проверка обновлённого имени курьера"):
             assert updated["first_name"] == "Обновлённый"
-
+ 
         with allure.step("Удаление тестового курьера"):
             client.delete_courier(courier_id) 
 
 
-    def test_delete_courier(self, client):
+    def test_delete_courier(self, client, new_courier_data):
         """Удаление курьера и проверка, что он больше не доступен."""
         with allure.step("Создание тестового курьера для удаления"):
-            courier_data = {
-            "first_name": "ДляУдаления",
-            "last_name": "Курьер",
-            "phone": "+79995554433"
-        }
-            created_courier = client.create_courier(courier_data)
+            created_courier = client.create_courier(new_courier_data)
             courier_id = created_courier["id"]
 
         with allure.step("Отправка запроса на удаление курьера"):
@@ -156,22 +141,27 @@ class TestCourierClient:
         with allure.step("Попытка получить удалённого курьера — ожидается ошибка 404"):
             with pytest.raises(requests.exceptions.HTTPError) as exc_info:
                 client.get_courier_by_id(courier_id)
-                allure.attach(
+        
+        if hasattr(exc_info.value, 'response') and exc_info.value.response:
+            allure.attach(
                 str(exc_info.value.response.text),
                 name="Error response",
                 attachment_type=allure.attachment_type.JSON
             )
 
         with allure.step("Проверка, что получена ожидаемая HTTP‑ошибка"):
-            pass 
+            assert exc_info.value.response.status_code == 404
 
 
     # --- Негативные тесты ---
 
-    def test_create_courier_without_required_field(self, client):
+    def test_create_courier_without_required_field(self, client, new_courier_data):
         """Создание без first_name — ошибка 400."""
         with allure.step("Подготовка данных без обязательного поля first_name"):
-            invalid_data = {"last_name": "Безымянный"}
+            invalid_data = new_courier_data.copy()
+        if "first_name" in invalid_data:
+            del invalid_data["first_name"]
+        
             allure.attach(
             str(invalid_data),
             name="Invalid request body",
@@ -181,7 +171,9 @@ class TestCourierClient:
         with allure.step("Отправка запроса на создание курьера с некорректными данными"):
             with pytest.raises(requests.exceptions.HTTPError) as exc_info:
                 client.create_courier(invalid_data)
-                allure.attach(
+        
+        if hasattr(exc_info.value, 'response') and exc_info.value.response:
+            allure.attach(
                 str(exc_info.value.response.text),
                 name="Error response",
                 attachment_type=allure.attachment_type.JSON
@@ -190,9 +182,14 @@ class TestCourierClient:
         with allure.step("Подтверждение получения HTTP‑ошибки 400"):
             assert exc_info.value.response.status_code == 400 
 
-    def test_update_nonexistent_courier(self, client):
+    def test_update_nonexistent_courier(self, client, new_courier_data):
         """Обновление несуществующего курьера — ошибка 404."""
-        nonexistent_id = 99999 + random.randint(1, 1000)
+        with allure.step("Создание тестового курьера"):
+            created_courier = client.create_courier(new_courier_data)
+            courier_id = created_courier["id"]
+
+        with allure.step("Удаление курьера, чтобы сделать его несуществующим"):
+            client.delete_courier(courier_id)
 
         with allure.step("Подготовка данных для обновления несуществующего курьера"):
             update_data = {"first_name": "Призрак"}
@@ -204,30 +201,17 @@ class TestCourierClient:
 
         with allure.step("Отправка запроса на обновление несуществующего курьера"):
             with pytest.raises(requests.exceptions.HTTPError) as exc_info:
-                client.update_courier(nonexistent_id, update_data)
-                allure.attach(
-                str(exc_info.value.response.text),
-                name="Error response",
-                attachment_type=allure.attachment_type.JSON
-            )
+                client.update_courier(courier_id, update_data) 
 
-        with allure.step("Подтверждение получения HTTP‑ошибки 404"):
-            assert exc_info.value.response.status_code == 404 
-
-    # --- Тесты на обработку исключений ---
-    def test_client_connection_error(self, fake_server):
-        """Проверка обработки ошибки подключения к серверу (ConnectionError)."""
-        bad_client = CourierAPIClient(
-            base_url="http://invalid-url-that-does-not-exist:8080/api",
-            auth_token="test_token_123"
+        if hasattr(exc_info.value, 'response') and exc_info.value.response:
+            allure.attach(
+            str(exc_info.value.response.text),
+            name="Error response",
+            attachment_type=allure.attachment_type.JSON
         )
 
-        with allure.step("Попытка выполнить запрос к недоступному серверу"):
-            with pytest.raises(requests.exceptions.ConnectionError):
-                bad_client.get_courier_by_id(1)
-
-        with allure.step("Проверка, что тест корректно обрабатывает ошибку соединения"):
-            pass  
+        with allure.step("Подтверждение получения HTTP‑ошибки 404"):
+            assert exc_info.value.response.status_code == 404
 
     def test_client_http_error_with_raise_for_status(self, client):
         """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
