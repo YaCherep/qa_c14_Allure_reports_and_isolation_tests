@@ -238,7 +238,7 @@ class TestCourierClient:
         with allure.step("Проверка, что тест корректно обрабатывает ошибку соединения"):
             pass  
 
-def test_client_http_error_with_raise_for_status(self, client):
+    def test_client_http_error_with_raise_for_status(self, client):
         """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
 
         with allure.step("Создание тестового курьера для последующего удаления"):
