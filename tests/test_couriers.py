@@ -21,7 +21,7 @@ def new_courier_data():
 
 @pytest.fixture(scope="session")
 def client():
-    base_url = os.getenv("API_BASE_URL", "http://127.0.0.1:5001/api")
+    base_url = os.getenv("API_BASE_URL", "http://128.0.0.1:5001/api")
     token = os.getenv("AUTH_TOKEN", "test_token_123")
     return CourierAPIClient(base_url, token)
 
