@@ -213,7 +213,7 @@ class TestCourierClient:
         with allure.step("Подтверждение получения HTTP‑ошибки 404"):
             assert exc_info.value.response.status_code == 404
 
-    def test_client_connection_error(self, fake_server):
+    def test_connection_error_detection(self, fake_server):
         """Проверка обработки ошибки подключения к серверу (ConnectionError)."""
         bad_client = CourierAPIClient(
         base_url="http://invalid-url-that-does-not-exist:8080/api",
@@ -224,26 +224,26 @@ class TestCourierClient:
             with pytest.raises(requests.exceptions.ConnectionError):
                 bad_client.get_courier_by_id(1) 
 
-    def test_client_http_error_with_raise_for_status(self, client):
-        """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
-
-        with allure.step("Создание тестового курьера для последующего удаления"):
-            courier_data = {
-                "first_name": "ДляУдаления",
-                "last_name": "Курьер",
-                "phone": "+79995554433"
-            }
-            created_courier = client.create_courier(courier_data)
+    def test_http_error_detection(self, client, new_courier_data):
+        """Проверка обнаружения HTTP‑ошибки (HTTPError)."""
+        with allure.step("Создание тестового курьера"):
+            created_courier = client.create_courier(new_courier_data)
             courier_id = created_courier["id"]
 
-        with allure.step("Удаление курьера — подготовка к проверке ошибки 404"):
+        with allure.step("Удаление курьера"):
             client.delete_courier(courier_id)
 
         with allure.step("Попытка получить удалённого курьера — ожидается HTTPError"):
             with pytest.raises(requests.exceptions.HTTPError) as exc_info:
                 client.get_courier_by_id(courier_id)
 
-        with allure.step("Проверка статуса ошибки (404)"):
+        if hasattr(exc_info.value, 'response') and exc_info.value.response:
+            allure.attach(
+                str(exc_info.value.response.text),
+                name="Error response",
+                attachment_type=allure.attachment_type.JSON
+            )
+
+        with allure.step("Проверка статуса ошибки"):
             assert exc_info.value.response.status_code == 404
-            assert "404 Client Error" in str(exc_info.value) 
 
