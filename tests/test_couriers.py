@@ -261,5 +261,4 @@ class TestCourierClient:
 
         with allure.step("Проверка статуса ошибки (404) и текста исключения"):
             assert exc_info.value.response.status_code == 404
-            
             assert "404 Client Error" in str(exc_info.value)
