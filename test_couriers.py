@@ -213,6 +213,17 @@ class TestCourierClient:
         with allure.step("Подтверждение получения HTTP‑ошибки 404"):
             assert exc_info.value.response.status_code == 404
 
+    def test_connection_error_detection(self, fake_server):
+            """Проверка обработки ошибки подключения к серверу (ConnectionError)."""
+            bad_client = CourierAPIClient(
+            base_url="http://invalid-url-that-does-not-exist:8080/api",
+            auth_token="test_token_123"
+        )
+    
+            with allure.step("Попытка выполнить запрос к недоступному серверу"):
+                with pytest.raises(requests.exceptions.ConnectionError):
+                    bad_client.get_courier_by_id(1)
+
     def test_client_http_error_with_raise_for_status(self, client):
         """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
 
