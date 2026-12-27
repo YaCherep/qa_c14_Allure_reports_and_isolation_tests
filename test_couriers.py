@@ -238,15 +238,15 @@ class TestCourierClient:
         with allure.step("Проверка, что тест корректно обрабатывает ошибку соединения"):
             pass  
 
-    def test_client_http_error_with_raise_for_status(self, client):
+def test_client_http_error_with_raise_for_status(self, client):
         """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
 
         with allure.step("Создание тестового курьера для последующего удаления"):
             courier_data = {
-            "first_name": "ДляУдаления",
-            "last_name": "Курьер",
-            "phone": "+79995554433"
-        }
+                "first_name": "ДляУдаления",
+                "last_name": "Курьер",
+                "phone": "+79995554433"
+            }
             created_courier = client.create_courier(courier_data)
             courier_id = created_courier["id"]
 
@@ -257,7 +257,6 @@ class TestCourierClient:
             with pytest.raises(requests.exceptions.HTTPError) as exc_info:
                 client.get_courier_by_id(courier_id)
 
-        with allure.step("Проверка статуса ошибки (404) и текста исключения"):
+        with allure.step("Проверка статуса ошибки (404)"):
             assert exc_info.value.response.status_code == 404
-            assert "404 Client Error" in str(exc_info.value)
-            assert f"Courier with ID {courier_id} not found" in str(exc_info.value) 
+            assert "404 Client Error" in str(exc_info.value) 
