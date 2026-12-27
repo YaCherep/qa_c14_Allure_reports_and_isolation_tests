@@ -28,7 +28,7 @@ def fake_server():
 @pytest.fixture(scope="session")
 def client(fake_server):
     """Создаёт клиент для API."""
-    base_url = "http://128.0.0.1:5001/api"
+    base_url = "http://127.0.0.1:5001/api"
     token = "test_token_123"
     return CourierAPIClient(base_url, token)
 
