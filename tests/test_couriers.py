@@ -159,8 +159,8 @@ class TestCourierClient:
         """Создание без first_name — ошибка 400."""
         with allure.step("Подготовка данных без обязательного поля first_name"):
             invalid_data = new_courier_data.copy()
-        if "first_name" in invalid_data:
-            del invalid_data["first_name"]
+            if "first_name" in invalid_data:
+                del invalid_data["first_name"]
         
             allure.attach(
             str(invalid_data),
@@ -212,6 +212,17 @@ class TestCourierClient:
 
         with allure.step("Подтверждение получения HTTP‑ошибки 404"):
             assert exc_info.value.response.status_code == 404
+
+    def test_client_connection_error(self, fake_server):
+        """Проверка обработки ошибки подключения к серверу (ConnectionError)."""
+        bad_client = CourierAPIClient(
+        base_url="http://invalid-url-that-does-not-exist:8080/api",
+        auth_token="test_token_123"
+    )
+
+        with allure.step("Попытка выполнить запрос к недоступному серверу"):
+            with pytest.raises(requests.exceptions.ConnectionError):
+                bad_client.get_courier_by_id(1) 
 
     def test_client_http_error_with_raise_for_status(self, client):
         """Проверка обработки HTTPError после вызова raise_for_status() в API‑клиенте."""
