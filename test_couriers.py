@@ -17,15 +17,6 @@ def client():
     return CourierAPIClient(base_url, token)
 
 
-@pytest.fixture
-def new_courier_data():
-    return {
-        "first_name": "Мария",
-        "last_name": "Сидорова",
-        "phone": "+79997654321"
-    }
-
-
 @pytest.mark.usefixtures("fake_server")
 class TestCourierClient:
 
