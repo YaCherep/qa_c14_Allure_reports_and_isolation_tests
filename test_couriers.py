@@ -1,6 +1,8 @@
 ﻿import os
 import pytest
 import requests
+import allure
+import random
 from dotenv import load_dotenv
 from api_client import CourierAPIClient
 from models import CourierModel
