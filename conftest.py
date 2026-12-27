@@ -64,36 +64,27 @@ def created_courier(client, unique_courier_data):
 
 
 # --- НОВЫЙ Allure-хук для автоматических вложений при падении ---
-
+@pytest.hookimpl(hookwrapper=True)
 def pytest_runtest_makereport(item, call):
-    """
-    Хук для автоматического прикрепления диагностической информации
-    при падении теста в Allure‑отчёт.
-    """
-    if "failed" in str(call.excinfo):
-        report = allure.get_current().result
+    outcome = yield
+    report = outcome.get_result()
 
-        allure.attach(
-            name="Test failure details",
-            body=str(call.excinfo.value),
-            attachment_type=allure.attachment_type.TEXT
-        )
-
-        if call.excinfo.traceback:
+    if report.when == "call" and report.failed:
+        if report.longrepr:
             allure.attach(
-                name="Traceback",
-                body=str(call.excinfo.traceback),
+                name="Traceback / Error Details",
+                body=str(report.longrepr),
                 attachment_type=allure.attachment_type.TEXT
             )
 
+        meta_data = {
+            "test_name": item.name,
+            "node_id": item.nodeid,
+            "status": report.outcome,
+            "duration_sec": report.duration
+        }
         allure.attach(
-            name="Allure report details",
-            body=json.dumps({
-                "status": report.status,
-                "statusDetails": getattr(report, "statusDetails", {}),
-                "steps": getattr(report, "steps", [])
-            }, indent=2),
+            name="Test Metadata",
+            body=json.dumps(meta_data, indent=2, ensure_ascii=False),
             attachment_type=allure.attachment_type.JSON
-        )
-
-    return call.excinfo 
+        ) 

@@ -20,6 +20,7 @@ class CourierAPIClient:
 
     def create_courier(self, data: dict):
         url = f"{self.base_url}/couriers"
+        print(f"DEBUG: URL being used: {url}")
         headers = self._get_auth_header()
         headers["Content-Type"] = "application/json"
         response = requests.post(url, headers=headers, json=data)
