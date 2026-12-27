@@ -256,9 +256,9 @@ class TestCourierClient:
             client.delete_courier(courier_id)
 
         with allure.step("Попытка получить удалённого курьера — ожидается HTTPError"):
-            with pytest.raises(requests.exceptions.HTTPError):
+            with pytest.raises(requests.exceptions.HTTPError) as exc_info:
                 client.get_courier_by_id(courier_id)
 
-        with allure.step("Проверка статуса ошибки (404) и текста исключения"):
+        with allure.step("Проверка статуса ошибки (404)"):
             assert exc_info.value.response.status_code == 404
-            assert "404 Client Error" in str(exc_info.value)
+            assert "404 Client Error" in str(exc_info.value) 
